@@ -1,0 +1,50 @@
+# Go build artifacts
+/pingutil
+/performance-validator
+/quick-test
+*.exe
+
+# Go test artifacts
+*.test
+*.out
+coverage.html
+coverage.out
+
+# Build directories
+/build/
+/dist/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Configuration files with secrets
+config.production.json
+*.key
+*.pem
+
+# Temporary files
+tmp/
+temp/
+
+# Performance reports
+performance_report.txt
+benchmark.txt
+
+# Log files
+*.log
+
+# Vendor directory
+/vendor/
+
+# Node modules (if any frontend components)
+node_modules/
+
+# Docker build context
+.dockerignore
