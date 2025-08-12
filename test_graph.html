@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graph Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 20px;
+            background: #f8fafc;
+        }
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .ping-graph-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background: #f8fafc;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+        }
+        #ping-graph {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: white;
+        }
+        .graph-placeholder {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+            text-align: center;
+            background: #f8fafc;
+        }
+        .graph-placeholder.hidden {
+            display: none;
+        }
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 8px 16px;
+            border: 1px solid #059669;
+            background: #059669;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #047857;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            background: #f0f9ff;
+            border-radius: 4px;
+            border-left: 4px solid #0ea5e9;
+        }
+        :root {
+            --primary-color: #059669;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+            --surface-color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Ping Graph Test</h1>
+        <div class="status" id="status">Click "Test Graph" to see graph functionality</div>
+        
+        <div class="controls">
+            <button onclick="testGraph()">Test Graph</button>
+            <button onclick="testFailures()">Test with Failures</button>
+            <button onclick="clearGraph()">Clear Graph</button>
+            <button onclick="addRandomData()">Add Random Data</button>
+        </div>
+        
+        <div class="ping-graph-container">
+            <canvas id="ping-graph" width="800" height="300"></canvas>
+            <div id="graph-placeholder" class="graph-placeholder">
+                <p>📊 Graph Ready - Click "Test Graph" to see data visualization</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Copy the PingGraph class from the main script.js
+        class PingGraph {
+            constructor(canvasId, placeholderId) {
+                this.canvas = document.getElementById(canvasId);
+                this.placeholder = document.getElementById(placeholderId);
+                this.ctx = this.canvas.getContext('2d');
+                this.data = [];
+                this.maxDataPoints = 50;
+                this.margin = { top: 20, right: 20, bottom: 40, left: 60 };
+                this.gridLines = 5;
+                
+                console.log('PingGraph initialized:', { canvasId, placeholderId });
+                
+                // Set up canvas sizing
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+                
+                // Clear canvas initially
+                this.clear();
+            }
+            
+            resizeCanvas() {
+                const container = this.canvas.parentElement;
+                const rect = container.getBoundingClientRect();
+                
+                // Set canvas size with device pixel ratio for crisp rendering
+                const dpr = window.devicePixelRatio || 1;
+                const displayWidth = rect.width;
+                const displayHeight = 300;
+                
+                this.canvas.width = displayWidth * dpr;
+                this.canvas.height = displayHeight * dpr;
+                this.canvas.style.width = displayWidth + 'px';
+                this.canvas.style.height = displayHeight + 'px';
+                
+                this.ctx.scale(dpr, dpr);
+                
+                this.width = displayWidth;
+                this.height = displayHeight;
+                this.chartWidth = this.width - this.margin.left - this.margin.right;
+                this.chartHeight = this.height - this.margin.top - this.margin.bottom;
+                
+                console.log('Canvas resized:', { width: this.width, height: this.height });
+                
+                // Redraw if we have data
+                if (this.data.length > 0) {
+                    this.draw();
+                }
+            }
+            
+            addDataPoint(sequence, responseTime, success = true) {
+                const dataPoint = {
+                    sequence,
+                    responseTime: success ? responseTime : null,
+                    success,
+                    timestamp: Date.now()
+                };
+                
+                this.data.push(dataPoint);
+                
+                // Keep only the last maxDataPoints
+                if (this.data.length > this.maxDataPoints) {
+                    this.data.shift();
+                }
+                
+                console.log('Data point added:', dataPoint);
+                
+                // Hide placeholder and show graph
+                this.placeholder.classList.add('hidden');
+                
+                // Redraw the graph
+                this.draw();
+            }
+            
+            clear() {
+                this.data = [];
+                this.ctx.clearRect(0, 0, this.width, this.height);
+                this.placeholder.classList.remove('hidden');
+                console.log('Graph cleared');
+            }
+            
+            draw() {
+                if (!this.data.length) {
+                    return;
+                }
+                
+                this.ctx.clearRect(0, 0, this.width, this.height);
+                
+                // Get successful data points for scaling
+                const successfulData = this.data.filter(d => d.success && d.responseTime !== null);
+                if (successfulData.length === 0) {
+                    return;
+                }
+                
+                const minTime = Math.min(...successfulData.map(d => d.responseTime));
+                const maxTime = Math.max(...successfulData.map(d => d.responseTime));
+                const timeRange = maxTime - minTime || 1; // Prevent division by zero
+                const padding = timeRange * 0.1; // Add 10% padding
+                
+                const yMin = Math.max(0, minTime - padding);
+                const yMax = maxTime + padding;
+                
+                // Draw background
+                this.ctx.fillStyle = '#ffffff';
+                this.ctx.fillRect(0, 0, this.width, this.height);
+                
+                // Draw grid
+                this.drawGrid(yMin, yMax);
+                
+                // Draw axes
+                this.drawAxes(yMin, yMax);
+                
+                // Draw data lines and points
+                this.drawDataLines(yMin, yMax);
+                this.drawDataPoints(yMin, yMax);
+                
+                console.log('Graph drawn with', this.data.length, 'data points');
+            }
+            
+            drawGrid(yMin, yMax) {
+                this.ctx.strokeStyle = '#e5e7eb';
+                this.ctx.lineWidth = 1;
+                this.ctx.setLineDash([2, 2]);
+                
+                // Horizontal grid lines
+                for (let i = 0; i <= this.gridLines; i++) {
+                    const y = this.margin.top + (i / this.gridLines) * this.chartHeight;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(this.margin.left, y);
+                    this.ctx.lineTo(this.margin.left + this.chartWidth, y);
+                    this.ctx.stroke();
+                }
+                
+                // Vertical grid lines
+                const verticalLines = Math.min(10, this.data.length);
+                for (let i = 0; i <= verticalLines; i++) {
+                    const x = this.margin.left + (i / verticalLines) * this.chartWidth;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, this.margin.top);
+                    this.ctx.lineTo(x, this.margin.top + this.chartHeight);
+                    this.ctx.stroke();
+                }
+                
+                this.ctx.setLineDash([]);
+            }
+            
+            drawAxes(yMin, yMax) {
+                this.ctx.strokeStyle = '#6b7280';
+                this.ctx.fillStyle = '#6b7280';
+                this.ctx.lineWidth = 1;
+                this.ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'top';
+                
+                // Y-axis labels (response time)
+                this.ctx.textAlign = 'right';
+                this.ctx.textBaseline = 'middle';
+                
+                for (let i = 0; i <= this.gridLines; i++) {
+                    const value = yMin + (yMax - yMin) * (1 - i / this.gridLines);
+                    const y = this.margin.top + (i / this.gridLines) * this.chartHeight;
+                    const label = value < 1 ? `${(value * 1000).toFixed(0)}µs` : `${value.toFixed(1)}ms`;
+                    this.ctx.fillText(label, this.margin.left - 10, y);
+                }
+                
+                // X-axis labels (sequence numbers)
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'top';
+                
+                const step = Math.max(1, Math.floor(this.data.length / 8));
+                for (let i = 0; i < this.data.length; i += step) {
+                    const x = this.margin.left + (i / (this.data.length - 1)) * this.chartWidth;
+                    const label = `#${this.data[i].sequence}`;
+                    this.ctx.fillText(label, x, this.margin.top + this.chartHeight + 10);
+                }
+                
+                // Axis titles
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'middle';
+                this.ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                
+                // Y-axis title
+                this.ctx.save();
+                this.ctx.translate(15, this.height / 2);
+                this.ctx.rotate(-Math.PI / 2);
+                this.ctx.fillText('Response Time', 0, 0);
+                this.ctx.restore();
+                
+                // X-axis title
+                this.ctx.fillText('Sequence', this.margin.left + this.chartWidth / 2, this.height - 10);
+            }
+            
+            drawDataLines(yMin, yMax) {
+                const successfulData = this.data.filter(d => d.success && d.responseTime !== null);
+                if (successfulData.length < 2) return;
+                
+                this.ctx.strokeStyle = '#059669';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                
+                let firstPoint = true;
+                for (let i = 0; i < this.data.length; i++) {
+                    const point = this.data[i];
+                    if (!point.success || point.responseTime === null) continue;
+                    
+                    const x = this.margin.left + (i / (this.data.length - 1)) * this.chartWidth;
+                    const y = this.margin.top + this.chartHeight - ((point.responseTime - yMin) / (yMax - yMin)) * this.chartHeight;
+                    
+                    if (firstPoint) {
+                        this.ctx.moveTo(x, y);
+                        firstPoint = false;
+                    } else {
+                        this.ctx.lineTo(x, y);
+                    }
+                }
+                
+                this.ctx.stroke();
+            }
+            
+            drawDataPoints(yMin, yMax) {
+                for (let i = 0; i < this.data.length; i++) {
+                    const point = this.data[i];
+                    const x = this.margin.left + (i / (this.data.length - 1)) * this.chartWidth;
+                    
+                    if (point.success && point.responseTime !== null) {
+                        // Successful ping - green dot
+                        const y = this.margin.top + this.chartHeight - ((point.responseTime - yMin) / (yMax - yMin)) * this.chartHeight;
+                        this.ctx.fillStyle = '#10b981';
+                        this.ctx.beginPath();
+                        this.ctx.arc(x, y, 4, 0, 2 * Math.PI);
+                        this.ctx.fill();
+                    } else {
+                        // Failed ping - red X
+                        const y = this.margin.top + this.chartHeight / 2;
+                        this.ctx.strokeStyle = '#ef4444';
+                        this.ctx.lineWidth = 3;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x - 4, y - 4);
+                        this.ctx.lineTo(x + 4, y + 4);
+                        this.ctx.moveTo(x + 4, y - 4);
+                        this.ctx.lineTo(x - 4, y + 4);
+                        this.ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        // Initialize graph
+        let graph;
+        document.addEventListener('DOMContentLoaded', function() {
+            graph = new PingGraph('ping-graph', 'graph-placeholder');
+            updateStatus('Graph initialized and ready for testing');
+        });
+
+        function updateStatus(message) {
+            document.getElementById('status').textContent = message;
+        }
+
+        function testGraph() {
+            graph.clear();
+            updateStatus('Adding test data points...');
+            
+            // Simulate ping results with varying response times
+            const testData = [
+                { seq: 1, time: 25.5, success: true },
+                { seq: 2, time: 23.2, success: true },
+                { seq: 3, time: 28.1, success: true },
+                { seq: 4, time: 0, success: false },
+                { seq: 5, time: 22.8, success: true },
+                { seq: 6, time: 26.4, success: true },
+                { seq: 7, time: 29.1, success: true },
+                { seq: 8, time: 24.7, success: true }
+            ];
+            
+            let i = 0;
+            const interval = setInterval(() => {
+                if (i >= testData.length) {
+                    clearInterval(interval);
+                    updateStatus('Test complete! Graph should show response times with one failure.');
+                    return;
+                }
+                
+                const data = testData[i];
+                graph.addDataPoint(data.seq, data.time, data.success);
+                updateStatus(`Added data point ${i + 1}/${testData.length}: ${data.success ? data.time + 'ms' : 'FAILED'}`);
+                i++;
+            }, 500);
+        }
+
+        function testFailures() {
+            graph.clear();
+            updateStatus('Testing with multiple failures...');
+            
+            // Test data with more failures
+            const testData = [
+                { seq: 1, time: 25.5, success: true },
+                { seq: 2, time: 0, success: false },
+                { seq: 3, time: 28.1, success: true },
+                { seq: 4, time: 0, success: false },
+                { seq: 5, time: 0, success: false },
+                { seq: 6, time: 26.4, success: true },
+                { seq: 7, time: 29.1, success: true },
+                { seq: 8, time: 0, success: false }
+            ];
+            
+            let i = 0;
+            const interval = setInterval(() => {
+                if (i >= testData.length) {
+                    clearInterval(interval);
+                    updateStatus('Failure test complete! Red X marks show failed pings.');
+                    return;
+                }
+                
+                const data = testData[i];
+                graph.addDataPoint(data.seq, data.time, data.success);
+                updateStatus(`Added data point ${i + 1}/${testData.length}: ${data.success ? data.time + 'ms' : 'FAILED'}`);
+                i++;
+            }, 500);
+        }
+
+        function clearGraph() {
+            graph.clear();
+            updateStatus('Graph cleared');
+        }
+
+        function addRandomData() {
+            const seq = graph.data.length + 1;
+            const success = Math.random() > 0.15; // 85% success rate
+            const time = success ? 20 + Math.random() * 15 : 0; // 20-35ms response times
+            
+            graph.addDataPoint(seq, time, success);
+            updateStatus(`Added random data point #${seq}: ${success ? time.toFixed(1) + 'ms' : 'FAILED'}`);
+        }
+    </script>
+</body>
+</html>
