@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PingUtil Enterprise - Network Monitoring</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'%3E%3Cpath d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/%3E%3C/svg%3E">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                    <h1>PingUtil Enterprise</h1>
+                </div>
+                <nav class="nav">
+                    <button class="nav-btn active" data-section="ping">Ping Monitor</button>
+                    <button class="nav-btn" data-section="enterprise">Enterprise</button>
+                    <button class="nav-btn" data-section="metrics">Metrics</button>
+                    <button class="nav-btn" data-section="settings">Settings</button>
+                </nav>
+                <div class="auth-controls">
+                    <button id="auth-btn" class="btn btn-primary">Sign In</button>
+                    <div id="user-menu" class="user-menu hidden">
+                        <span id="user-info"></span>
+                        <button id="logout-btn" class="btn btn-secondary">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div class="container">
+            <!-- Ping Monitor Section -->
+            <section id="ping-section" class="section active">
+                <div class="section-header">
+                    <h2>Network Ping Monitor</h2>
+                    <p>Real-time network connectivity monitoring with enterprise-grade precision</p>
+                </div>
+
+                <!-- Ping Configuration -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Ping Configuration</h3>
+                        <button id="start-ping" class="btn btn-primary">Start Ping</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="target-input">Target Host/IP</label>
+                                <input type="text" id="target-input" placeholder="google.com or 8.8.8.8" value="google.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="count-input">Packet Count</label>
+                                <input type="number" id="count-input" min="1" max="100" value="4">
+                            </div>
+                            <div class="form-group">
+                                <label for="interval-input">Interval</label>
+                                <select id="interval-input">
+                                    <option value="500ms">500ms</option>
+                                    <option value="1s" selected>1 second</option>
+                                    <option value="2s">2 seconds</option>
+                                    <option value="5s">5 seconds</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="timeout-input">Timeout</label>
+                                <select id="timeout-input">
+                                    <option value="1s">1 second</option>
+                                    <option value="3s" selected>3 seconds</option>
+                                    <option value="5s">5 seconds</option>
+                                    <option value="10s">10 seconds</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real-time Results -->
+                <div class="results-container">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Live Results</h3>
+                            <div class="status-indicator">
+                                <span id="ping-status" class="status-dot"></span>
+                                <span id="ping-status-text">Ready</span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="ping-results" class="ping-results">
+                                <div class="results-placeholder">
+                                    <svg class="placeholder-icon" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                                    </svg>
+                                    <p>Start a ping test to see real-time results</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Statistics Dashboard -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Statistics</h3>
+                        </div>
+                        <div class="card-body">
+                            <div id="ping-stats" class="stats-grid">
+                                <div class="stat-item">
+                                    <div class="stat-value" id="packets-sent">0</div>
+                                    <div class="stat-label">Packets Sent</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value" id="packets-received">0</div>
+                                    <div class="stat-label">Packets Received</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value" id="packet-loss">0%</div>
+                                    <div class="stat-label">Packet Loss</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value" id="min-time">--</div>
+                                    <div class="stat-label">Min Time</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value" id="avg-time">--</div>
+                                    <div class="stat-label">Avg Time</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value" id="max-time">--</div>
+                                    <div class="stat-label">Max Time</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Enterprise Section -->
+            <section id="enterprise-section" class="section">
+                <div class="section-header">
+                    <h2>Enterprise Features</h2>
+                    <p>Advanced authentication, compliance, and monitoring capabilities</p>
+                </div>
+
+                <!-- Authentication Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Authentication & Security</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="feature-grid">
+                            <div class="feature-item">
+                                <div class="feature-icon">🔐</div>
+                                <div class="feature-content">
+                                    <h4>Zero-Trust Authentication</h4>
+                                    <p>JWT, API Keys, and mTLS support with dynamic trust evaluation</p>
+                                    <button class="btn btn-secondary" onclick="showAuthDialog()">Configure</button>
+                                </div>
+                            </div>
+                            <div class="feature-item">
+                                <div class="feature-icon">🛡️</div>
+                                <div class="feature-content">
+                                    <h4>Role-Based Access Control</h4>
+                                    <p>Granular permissions with enterprise role mapping</p>
+                                    <button class="btn btn-secondary" onclick="showRBACDialog()">Manage Roles</button>
+                                </div>
+                            </div>
+                            <div class="feature-item">
+                                <div class="feature-icon">📊</div>
+                                <div class="feature-content">
+                                    <h4>Audit Logging</h4>
+                                    <p>Tamper-evident audit trails with real-time monitoring</p>
+                                    <button class="btn btn-secondary" onclick="showAuditDialog()">View Logs</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compliance Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Compliance & Data Protection</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="feature-grid">
+                            <div class="feature-item">
+                                <div class="feature-icon">🏛️</div>
+                                <div class="feature-content">
+                                    <h4>SOC 2 Type II</h4>
+                                    <p>Comprehensive security controls and automated reporting</p>
+                                    <span class="status-badge success">Compliant</span>
+                                </div>
+                            </div>
+                            <div class="feature-item">
+                                <div class="feature-icon">🇪🇺</div>
+                                <div class="feature-content">
+                                    <h4>GDPR Compliance</h4>
+                                    <p>Data subject rights and privacy by design implementation</p>
+                                    <span class="status-badge success">Compliant</span>
+                                </div>
+                            </div>
+                            <div class="feature-item">
+                                <div class="feature-icon">🔒</div>
+                                <div class="feature-content">
+                                    <h4>Data Classification</h4>
+                                    <p>Automated content analysis with 5-level sensitivity classification</p>
+                                    <span class="status-badge success">Active</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Tiers -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Performance Tiers</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="tier-grid">
+                            <div class="tier-item">
+                                <h4>Basic</h4>
+                                <div class="tier-rate">10 req/s</div>
+                                <ul>
+                                    <li>Standard monitoring</li>
+                                    <li>Basic authentication</li>
+                                    <li>7-day retention</li>
+                                </ul>
+                            </div>
+                            <div class="tier-item active">
+                                <h4>Professional</h4>
+                                <div class="tier-rate">100 req/s</div>
+                                <ul>
+                                    <li>Advanced monitoring</li>
+                                    <li>API key authentication</li>
+                                    <li>30-day retention</li>
+                                    <li>Basic compliance</li>
+                                </ul>
+                            </div>
+                            <div class="tier-item">
+                                <h4>Enterprise</h4>
+                                <div class="tier-rate">1,000 req/s</div>
+                                <ul>
+                                    <li>Premium monitoring</li>
+                                    <li>Full authentication suite</li>
+                                    <li>1-year retention</li>
+                                    <li>SOC 2 + GDPR compliance</li>
+                                </ul>
+                            </div>
+                            <div class="tier-item">
+                                <h4>Custom</h4>
+                                <div class="tier-rate">10,000+ req/s</div>
+                                <ul>
+                                    <li>Custom solutions</li>
+                                    <li>Dedicated infrastructure</li>
+                                    <li>Custom retention</li>
+                                    <li>24/7 support</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Metrics Section -->
+            <section id="metrics-section" class="section">
+                <div class="section-header">
+                    <h2>System Metrics</h2>
+                    <p>Real-time performance monitoring and health indicators</p>
+                </div>
+
+                <!-- Health Status -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>System Health</h3>
+                        <button id="refresh-health" class="btn btn-secondary">Refresh</button>
+                    </div>
+                    <div class="card-body">
+                        <div id="health-status" class="health-grid">
+                            <div class="health-item">
+                                <div class="health-indicator loading"></div>
+                                <div class="health-content">
+                                    <div class="health-label">Service Status</div>
+                                    <div class="health-value" id="service-status">Loading...</div>
+                                </div>
+                            </div>
+                            <div class="health-item">
+                                <div class="health-indicator loading"></div>
+                                <div class="health-content">
+                                    <div class="health-label">Uptime</div>
+                                    <div class="health-value" id="system-uptime">Loading...</div>
+                                </div>
+                            </div>
+                            <div class="health-item">
+                                <div class="health-indicator loading"></div>
+                                <div class="health-content">
+                                    <div class="health-label">Version</div>
+                                    <div class="health-value" id="system-version">Loading...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Capabilities -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Engine Capabilities</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="capabilities" class="capabilities-grid">
+                            <div class="capability-item">
+                                <div class="capability-label">Timer Precision</div>
+                                <div class="capability-value" id="timer-precision">Loading...</div>
+                            </div>
+                            <div class="capability-item">
+                                <div class="capability-label">ICMP Support</div>
+                                <div class="capability-value" id="icmp-support">Loading...</div>
+                            </div>
+                            <div class="capability-item">
+                                <div class="capability-label">Raw Socket Support</div>
+                                <div class="capability-value" id="raw-socket-support">Loading...</div>
+                            </div>
+                            <div class="capability-item">
+                                <div class="capability-label">Platform</div>
+                                <div class="capability-value" id="platform-info">Loading...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Metrics -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Performance Metrics</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="performance-metrics" class="metrics-grid">
+                            <div class="metric-item">
+                                <div class="metric-label">Timer Overhead</div>
+                                <div class="metric-value" id="timer-overhead">--</div>
+                                <div class="metric-unit">nanoseconds</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-label">Memory Usage</div>
+                                <div class="metric-value" id="memory-usage">--</div>
+                                <div class="metric-unit">MB</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-label">CPU Usage</div>
+                                <div class="metric-value" id="cpu-usage">--</div>
+                                <div class="metric-unit">%</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-label">Active Connections</div>
+                                <div class="metric-value" id="active-connections">--</div>
+                                <div class="metric-unit">connections</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="settings-section" class="section">
+                <div class="section-header">
+                    <h2>Settings</h2>
+                    <p>Configure application preferences and behavior</p>
+                </div>
+
+                <!-- API Configuration -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>API Configuration</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="api-endpoint">API Endpoint</label>
+                            <input type="url" id="api-endpoint" value="http://localhost:8080" placeholder="http://localhost:8080">
+                            <small>Base URL for the PingUtil REST API</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="api-timeout">API Timeout</label>
+                            <select id="api-timeout">
+                                <option value="5000">5 seconds</option>
+                                <option value="10000" selected>10 seconds</option>
+                                <option value="30000">30 seconds</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+                    </div>
+                </div>
+
+                <!-- Display Preferences -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Display Preferences</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="dark-mode" onchange="toggleDarkMode()">
+                                Dark Mode
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="auto-refresh" checked onchange="toggleAutoRefresh()">
+                                Auto-refresh metrics
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label for="refresh-interval">Refresh Interval</label>
+                            <select id="refresh-interval">
+                                <option value="5000" selected>5 seconds</option>
+                                <option value="10000">10 seconds</option>
+                                <option value="30000">30 seconds</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- About -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>About PingUtil</h3>
+                    </div>
+                    <div class="card-body">
+                        <p>PingUtil Enterprise is a high-performance network monitoring utility designed for enterprise environments.</p>
+                        <div class="about-info">
+                            <div class="about-item">
+                                <strong>Version:</strong> <span id="about-version">Loading...</span>
+                            </div>
+                            <div class="about-item">
+                                <strong>Engine:</strong> <span id="about-engine">icmp-enterprise</span>
+                            </div>
+                            <div class="about-item">
+                                <strong>Precision:</strong> ±0.1ms targeting
+                            </div>
+                            <div class="about-item">
+                                <strong>Compliance:</strong> SOC 2 + GDPR Ready
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Authentication Modal -->
+    <div id="auth-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Enterprise Authentication</h3>
+                <button class="modal-close" onclick="closeAuthDialog()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-auth="jwt">JWT Token</button>
+                    <button class="auth-tab" data-auth="apikey">API Key</button>
+                    <button class="auth-tab" data-auth="demo">Demo Mode</button>
+                </div>
+                
+                <div id="jwt-auth" class="auth-panel active">
+                    <div class="form-group">
+                        <label for="jwt-token">JWT Token</label>
+                        <textarea id="jwt-token" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="authenticateJWT()">Authenticate</button>
+                </div>
+                
+                <div id="apikey-auth" class="auth-panel">
+                    <div class="form-group">
+                        <label for="api-key">API Key</label>
+                        <input type="password" id="api-key" placeholder="pk_xxxxxxxxxxxxxxxxx">
+                    </div>
+                    <button class="btn btn-primary" onclick="authenticateAPIKey()">Authenticate</button>
+                </div>
+                
+                <div id="demo-auth" class="auth-panel">
+                    <p>Demo mode provides limited access to showcase enterprise features without authentication.</p>
+                    <button class="btn btn-primary" onclick="authenticateDemo()">Enter Demo Mode</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Toast -->
+    <div id="error-toast" class="toast error">
+        <div class="toast-content">
+            <span class="toast-icon">⚠️</span>
+            <span id="error-message"></span>
+        </div>
+    </div>
+
+    <!-- Success Toast -->
+    <div id="success-toast" class="toast success">
+        <div class="toast-content">
+            <span class="toast-icon">✅</span>
+            <span id="success-message"></span>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -7,7 +7,9 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/pingutil/pingutil/internal/engine"
@@ -326,6 +328,67 @@ func (api *PingAPI) sendError(w http.ResponseWriter, status int, message string)
 	api.sendJSON(w, status, response)
 }
 
+// handleStaticFiles serves the web UI files
+func (api *PingAPI) handleStaticFiles(w http.ResponseWriter, r *http.Request) {
+	// Define the web directory path
+	webDir := filepath.Join("web")
+
+	// Default to index.html for root path
+	if r.URL.Path == "/" {
+		r.URL.Path = "/index.html"
+	}
+
+	// Clean the path to prevent directory traversal
+	cleanPath := filepath.Clean(r.URL.Path)
+	if strings.Contains(cleanPath, "..") {
+		http.Error(w, "Invalid path", http.StatusBadRequest)
+		return
+	}
+
+	// Construct the full file path
+	filePath := filepath.Join(webDir, cleanPath)
+
+	// Check if file exists
+	if _, err := os.Stat(filePath); os.IsNotExist(err) {
+		// If file doesn't exist and it's not an API endpoint, serve index.html for SPA routing
+		if !strings.HasPrefix(r.URL.Path, "/api/") {
+			filePath = filepath.Join(webDir, "index.html")
+		} else {
+			http.NotFound(w, r)
+			return
+		}
+	}
+
+	// Set appropriate content type
+	ext := filepath.Ext(filePath)
+	switch ext {
+	case ".html":
+		w.Header().Set("Content-Type", "text/html")
+	case ".css":
+		w.Header().Set("Content-Type", "text/css")
+	case ".js":
+		w.Header().Set("Content-Type", "application/javascript")
+	case ".json":
+		w.Header().Set("Content-Type", "application/json")
+	case ".svg":
+		w.Header().Set("Content-Type", "image/svg+xml")
+	case ".png":
+		w.Header().Set("Content-Type", "image/png")
+	case ".jpg", ".jpeg":
+		w.Header().Set("Content-Type", "image/jpeg")
+	case ".ico":
+		w.Header().Set("Content-Type", "image/x-icon")
+	}
+
+	// Add security headers
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("X-XSS-Protection", "1; mode=block")
+
+	// Serve the file
+	http.ServeFile(w, r, filePath)
+}
+
 func main() {
 	port := ":8080"
 	if len(os.Args) > 1 {
@@ -341,41 +404,20 @@ func main() {
 	}
 	defer api.Close()
 
-	// Setup routes
+	// Setup API routes
 	http.HandleFunc("/api/v1/ping", api.handlePing)
 	http.HandleFunc("/api/v1/health", api.handleHealth)
 	http.HandleFunc("/api/v1/capabilities", api.handleCapabilities)
 	http.HandleFunc("/api/v1/metrics", api.handleMetrics)
 
-	// Root redirect
-	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" {
-			fmt.Fprintf(w, `🚀 PingUtil Enterprise REST API
-=================================
+	// Setup web UI routes (catch-all for static files and SPA routing)
+	http.HandleFunc("/", api.handleStaticFiles)
 
-Available endpoints:
-  POST /api/v1/ping          - Execute ping operation
-  GET  /api/v1/health        - Health check
-  GET  /api/v1/capabilities  - Engine capabilities
-  GET  /api/v1/metrics       - Prometheus metrics
-
-Example ping request:
-  curl -X POST http://localhost%s/api/v1/ping \
-    -H "Content-Type: application/json" \
-    -d '{"target":"8.8.8.8","count":3,"interval":"1s"}'
-
-Version: %s
-Engine: icmp-enterprise
-`, port, api.version)
-		} else {
-			http.NotFound(w, r)
-		}
-	})
-
-	fmt.Printf("🚀 PingUtil Enterprise REST API Server\n")
-	fmt.Printf("=====================================\n")
+	fmt.Printf("🚀 PingUtil Enterprise REST API & Web UI Server\n")
+	fmt.Printf("===============================================\n")
 	fmt.Printf("Starting server on http://localhost%s\n", port)
-	fmt.Printf("API Documentation: http://localhost%s/\n", port)
+	fmt.Printf("Web UI: http://localhost%s/\n", port)
+	fmt.Printf("API Documentation: http://localhost%s/api/\n", port)
 	fmt.Printf("Health Check: http://localhost%s/api/v1/health\n", port)
 	fmt.Printf("Metrics: http://localhost%s/api/v1/metrics\n", port)
 	fmt.Printf("\nPress Ctrl+C to stop\n\n")
