@@ -5,6 +5,10 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
+	"regexp"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -197,6 +201,7 @@ func (e *Engine) Ping(ctx context.Context, req *PingRequest) <-chan *PingResult 
 func (e *Engine) sendICMPPing(addr *net.IPAddr, id, sequence uint16, timeout time.Duration) *PingResult {
 	e.connMutex.RLock()
 	conn := e.conn
+	privileged := e.privileged
 	e.connMutex.RUnlock()
 
 	if conn == nil {
@@ -204,6 +209,11 @@ func (e *Engine) sendICMPPing(addr *net.IPAddr, id, sequence uint16, timeout tim
 			Error:    fmt.Errorf("no connection available"),
 			Protocol: "no_connection",
 		}
+	}
+
+	// If not privileged (UDP fallback mode), use system ping
+	if !privileged {
+		return e.sendSystemPing(addr.IP.String(), timeout)
 	}
 
 	// Create ICMP packet
@@ -220,7 +230,6 @@ func (e *Engine) sendICMPPing(addr *net.IPAddr, id, sequence uint16, timeout tim
 
 	// Start high-precision timing
 	e.timer.Start()
-	sendTime := e.timer.Elapsed() // Get baseline
 
 	// Send packet
 	_, err = conn.WriteTo(packetBytes, addr)
@@ -242,52 +251,80 @@ func (e *Engine) sendICMPPing(addr *net.IPAddr, id, sequence uint16, timeout tim
 		}
 	}
 
-	// Wait for reply
-	buffer := make([]byte, 1500) // Standard MTU
-	for {
-		n, _, err := conn.ReadFrom(buffer)
-		if err != nil {
-			duration := e.timer.Elapsed() - sendTime
-			return &PingResult{
-				Duration:    duration,
-				Error:       fmt.Errorf("failed to read ICMP reply: %w", err),
-				Protocol:    "icmp_timeout",
-				TimePrecise: true,
+	// Read response
+	buffer := make([]byte, 1500)
+	_, _, err = conn.ReadFrom(buffer)
+	duration := e.timer.Elapsed()
+
+	if err != nil {
+		return &PingResult{
+			Duration:    duration,
+			Error:       fmt.Errorf("failed to read ICMP response: %w", err),
+			Protocol:    "icmp_read_failed",
+			TimePrecise: true,
+		}
+	}
+
+	return &PingResult{
+		Duration:    duration,
+		Success:     true,
+		PacketSize:  len(data) + 8, // ICMP header is 8 bytes
+		Protocol:    "icmp",
+		TimePrecise: true,
+	}
+}
+
+// sendSystemPing uses the system ping command as fallback
+func (e *Engine) sendSystemPing(target string, timeout time.Duration) *PingResult {
+	// Start timing
+	start := time.Now()
+
+	// Prepare ping command - works on both macOS and Linux
+	timeoutSec := int(timeout.Seconds())
+	if timeoutSec < 1 {
+		timeoutSec = 1
+	}
+
+	var cmd *exec.Cmd
+	if _, err := exec.LookPath("ping"); err != nil {
+		return &PingResult{
+			Error:    fmt.Errorf("system ping command not available"),
+			Protocol: "system_ping_unavailable",
+		}
+	}
+
+	// macOS/BSD ping syntax
+	cmd = exec.Command("ping", "-c", "1", "-W", fmt.Sprintf("%d000", timeoutSec), target)
+
+	output, err := cmd.Output()
+	duration := time.Since(start)
+
+	if err != nil {
+		return &PingResult{
+			Duration: duration,
+			Error:    fmt.Errorf("system ping failed: %w", err),
+			Protocol: "system_ping_failed",
+		}
+	}
+
+	// Parse ping output to extract timing if possible
+	outputStr := string(output)
+	if strings.Contains(outputStr, "time=") {
+		// Try to extract actual ping time from output
+		re := regexp.MustCompile(`time=([0-9.]+)\s*ms`)
+		matches := re.FindStringSubmatch(outputStr)
+		if len(matches) > 1 {
+			if pingTimeMs, err := strconv.ParseFloat(matches[1], 64); err == nil {
+				duration = time.Duration(pingTimeMs * float64(time.Millisecond))
 			}
 		}
+	}
 
-		// Calculate duration immediately upon receiving data
-		duration := e.timer.Elapsed() - sendTime
-
-		// Parse ICMP reply
-		var replyPacket icmp.ICMPPacket
-		if err := replyPacket.Unmarshal(buffer[:n]); err != nil {
-			continue // Ignore malformed packets
-		}
-
-		// Check if this is our packet
-		if replyPacket.Type == icmp.ICMPTypeEchoReply &&
-			replyPacket.ID == id &&
-			replyPacket.Sequence == sequence {
-
-			return &PingResult{
-				Duration:    duration,
-				Success:     true,
-				PacketSize:  n,
-				Protocol:    "icmp",
-				TimePrecise: true,
-			}
-		}
-
-		// Check timeout
-		if time.Now().After(deadline) {
-			return &PingResult{
-				Duration:    duration,
-				Error:       fmt.Errorf("timeout waiting for ICMP reply"),
-				Protocol:    "icmp_timeout",
-				TimePrecise: true,
-			}
-		}
+	return &PingResult{
+		Duration:   duration,
+		Success:    true,
+		PacketSize: 32, // Standard ping packet size
+		Protocol:   "system_ping",
 	}
 }
 

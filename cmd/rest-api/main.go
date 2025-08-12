@@ -104,6 +104,15 @@ func (api *PingAPI) Close() error {
 
 // handlePing handles POST /api/v1/ping requests
 func (api *PingAPI) handlePing(w http.ResponseWriter, r *http.Request) {
+	// Handle CORS preflight
+	if r.Method == http.MethodOptions {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -227,6 +236,15 @@ func (api *PingAPI) handlePing(w http.ResponseWriter, r *http.Request) {
 
 // handleHealth handles GET /api/v1/health requests
 func (api *PingAPI) handleHealth(w http.ResponseWriter, r *http.Request) {
+	// Handle CORS preflight
+	if r.Method == http.MethodOptions {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -307,6 +325,9 @@ func (api *PingAPI) handleMetrics(w http.ResponseWriter, r *http.Request) {
 // sendJSON sends a JSON response
 func (api *PingAPI) sendJSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key")
 	w.WriteHeader(status)
 
 	if err := json.NewEncoder(w).Encode(data); err != nil {
@@ -334,25 +355,35 @@ func (api *PingAPI) handleStaticFiles(w http.ResponseWriter, r *http.Request) {
 	webDir := filepath.Join("web")
 
 	// Default to index.html for root path
-	if r.URL.Path == "/" {
-		r.URL.Path = "/index.html"
+	requestPath := r.URL.Path
+	if requestPath == "/" {
+		requestPath = "/index.html"
 	}
 
 	// Clean the path to prevent directory traversal
-	cleanPath := filepath.Clean(r.URL.Path)
+	cleanPath := filepath.Clean(requestPath)
 	if strings.Contains(cleanPath, "..") {
 		http.Error(w, "Invalid path", http.StatusBadRequest)
 		return
 	}
 
+	// Remove leading slash for filepath.Join
+	if strings.HasPrefix(cleanPath, "/") {
+		cleanPath = cleanPath[1:]
+	}
+
 	// Construct the full file path
 	filePath := filepath.Join(webDir, cleanPath)
+
+	// Debug logging
+	log.Printf("Serving file: %s (request: %s)", filePath, r.URL.Path)
 
 	// Check if file exists
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
 		// If file doesn't exist and it's not an API endpoint, serve index.html for SPA routing
 		if !strings.HasPrefix(r.URL.Path, "/api/") {
 			filePath = filepath.Join(webDir, "index.html")
+			log.Printf("Fallback to index.html: %s", filePath)
 		} else {
 			http.NotFound(w, r)
 			return

@@ -83,15 +83,33 @@
                     </div>
                 </div>
 
-                <!-- Real-time Results -->
+                <!-- Live Graph -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Real-time Ping Graph</h3>
+                        <div class="status-indicator">
+                            <span id="ping-status" class="status-dot"></span>
+                            <span id="ping-status-text">Ready</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="ping-graph-container" class="ping-graph-container">
+                            <canvas id="ping-graph" width="800" height="300"></canvas>
+                            <div id="graph-placeholder" class="graph-placeholder">
+                                <svg class="placeholder-icon" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                                </svg>
+                                <p>Start a ping test to see real-time graph</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real-time Results and Statistics -->
                 <div class="results-container">
                     <div class="card">
                         <div class="card-header">
                             <h3>Live Results</h3>
-                            <div class="status-indicator">
-                                <span id="ping-status" class="status-dot"></span>
-                                <span id="ping-status-text">Ready</span>
-                            </div>
                         </div>
                         <div class="card-body">
                             <div id="ping-results" class="ping-results">
@@ -464,25 +482,20 @@
             </div>
             <div class="modal-body">
                 <div class="auth-tabs">
-                    <button class="auth-tab active" data-auth="jwt">JWT Token</button>
-                    <button class="auth-tab" data-auth="apikey">API Key</button>
+                    <button class="auth-tab active" data-auth="login">Login</button>
                     <button class="auth-tab" data-auth="demo">Demo Mode</button>
                 </div>
                 
-                <div id="jwt-auth" class="auth-panel active">
+                <div id="login-auth" class="auth-panel active">
                     <div class="form-group">
-                        <label for="jwt-token">JWT Token</label>
-                        <textarea id="jwt-token" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+                        <label for="username">Username</label>
+                        <input type="text" id="username" placeholder="Enter your username">
                     </div>
-                    <button class="btn btn-primary" onclick="authenticateJWT()">Authenticate</button>
-                </div>
-                
-                <div id="apikey-auth" class="auth-panel">
                     <div class="form-group">
-                        <label for="api-key">API Key</label>
-                        <input type="password" id="api-key" placeholder="pk_xxxxxxxxxxxxxxxxx">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" placeholder="Enter your password">
                     </div>
-                    <button class="btn btn-primary" onclick="authenticateAPIKey()">Authenticate</button>
+                    <button class="btn btn-primary" onclick="authenticateLogin()">Sign In</button>
                 </div>
                 
                 <div id="demo-auth" class="auth-panel">
