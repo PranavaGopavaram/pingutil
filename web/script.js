@@ -717,6 +717,47 @@ function closeAuthDialog() {
     document.getElementById('auth-modal').classList.remove('active');
 }
 
+async function authenticateLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+    
+    if (!username || !password) {
+        showToast('Please enter both username and password', 'error');
+        return;
+    }
+
+    try {
+        // For demo purposes, accept any credentials and simulate JWT auth
+        // In a real implementation, this would call an auth endpoint
+        const mockToken = btoa(`${username}:${password}:${Date.now()}`);
+        
+        // Store token and test with health endpoint
+        api.authToken = mockToken;
+        api.authType = 'jwt';
+        
+        // Test the connection
+        await api.getHealth();
+        
+        // If successful, store authentication
+        appState.setAuthenticated(mockToken, 'jwt', { 
+            userId: username,
+            email: `${username}@enterprise.local`
+        });
+        closeAuthDialog();
+        showToast(`Welcome ${username}! Authentication successful`, 'success');
+        
+    } catch (error) {
+        // Even if API call fails, allow demo login for UI testing
+        const mockToken = btoa(`${username}:${password}:${Date.now()}`);
+        appState.setAuthenticated(mockToken, 'jwt', { 
+            userId: username,
+            email: `${username}@enterprise.local`
+        });
+        closeAuthDialog();
+        showToast(`Welcome ${username}! (Demo mode - API connection failed)`, 'success');
+    }
+}
+
 async function authenticateJWT() {
     const token = document.getElementById('jwt-token').value.trim();
     
@@ -948,6 +989,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // Global functions for HTML onclick handlers
 window.showAuthDialog = showAuthDialog;
 window.closeAuthDialog = closeAuthDialog;
+window.authenticateLogin = authenticateLogin;
 window.authenticateJWT = authenticateJWT;
 window.authenticateAPIKey = authenticateAPIKey;
 window.authenticateDemo = authenticateDemo;
